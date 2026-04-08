@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Kelola Kendaraan</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="flash-messages">
+            {% for category, message in messages %}
+            <div class="flash-alert {{ category }}">
+                <span class="flash-icon">
+                    {% if category == 'success' %}✅{% elif category == 'error' %}❌{% elif category == 'warning' %}⚠️{% else %}ℹ️{% endif %}
+                </span>
+                <div class="flash-content">
+                    <p class="flash-message">{{ message }}</p>
+                </div>
+                <button class="flash-close" onclick="dismissAlert(this.parentElement)">&times;</button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    {% endwith %}
+    
+    <nav class="navbar">
+        <div class="nav-brand">Aplikasi Parkir</div>
+        <div class="nav-user">
+            <span>{{ session.nama }}</span>
+            <span class="badge">{{ session.role }}</span>
+            <a href="{{ url_for('logout') }}" class="btn btn-sm btn-danger">🚪 Logout</a>
+        </div>
+    </nav>
+    
+    <div class="container">
+        <div class="sidebar">
+            <h3>Menu Admin</h3>
+            <ul class="menu">
+                <li><a href="{{ url_for('dashboard_admin') }}">📊 Dashboard</a></li>
+                <li><a href="{{ url_for('user_list') }}">👥 Kelola Petugas</a></li>
+                <li><a href="{{ url_for('tarif_list') }}">💰 Kelola Tarif</a></li>
+                <li><a href="{{ url_for('area_list') }}">🏢 Kelola Area Parkir</a></li>
+                <li><a href="{{ url_for('kendaraan_list') }}" class="active">🚗 Kelola Kendaraan</a></li>
+                <li><a href="{{ url_for('history_transaksi') }}">📜 History Transaksi</a></li>
+                <li><a href="{{ url_for('log_list') }}">📋 Log Aktivitas</a></li>
+            </ul>
+        </div>
+        
+        <div class="content">
+            <div class="flex-between mb-3">
+                <div>
+                    <h1>🚗 Kelola Kendaraan</h1>
+                    <p style="color: #6b7280;">Kelola data kendaraan dan input kendaraan masuk</p>
+                </div>
+                <button onclick="showModal('addModal')" class="btn btn-primary">+ Tambah Kendaraan</button>
+            </div>
+            
+            <div class="card">
+                <h2>Daftar Kendaraan</h2>
+                <div class="table-container">
+                    <table class="table">
+                    <thead>
+                        <tr>
+                            <th style="width: 60px;">ID</th>
+                            <th style="width: 150px;">Plat Nomor</th>
+                            <th style="width: 120px;">Jenis</th>
+                            <th style="width: 120px;">Warna</th>
+                            <th>Pemilik</th>
+                            <th style="width: 180px;">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for k in kendaraan %}
+                        <tr>
+                            <td>{{ k.id_kendaraan }}</td>
+                            <td><strong>{{ k.plat_nomor }}</strong></td>
+                            <td>{{ k.jenis_kendaraan }}</td>
+                            <td>{{ k.warna }}</td>
+                            <td>{{ k.pemilik }}</td>
+                            <td>
+                                <button onclick="kendaraanMasuk({{ k.id_kendaraan }}, '{{ k.plat_nomor }}', '{{ k.jenis_kendaraan }}')" 
+                                        class="btn btn-sm btn-success" 
+                                        title="Kendaraan Masuk Parkir">
+                                    🚗 Masuk
+                                </button>
+                                <button onclick="editKendaraan(this)" 
+                                        data-id="{{ k.id_kendaraan }}" 
+                                        data-plat="{{ k.plat_nomor }}" 
+                                        data-jenis="{{ k.jenis_kendaraan }}" 
+                                        data-warna="{{ k.warna }}" 
+                                        data-pemilik="{{ k.pemilik }}" 
+                                        class="btn btn-sm btn-primary">✏️ Edit</button>
+                                <a href="{{ url_for('kendaraan_delete', id=k.id_kendaraan) }}" 
+                                   onclick="return confirm('Yakin hapus?')" 
+                                   class="btn btn-sm btn-danger">🗑️ Hapus</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="addModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="hideModal('addModal')">&times;</span>
+            <h2>Tambah Kendaraan</h2>
+            <form method="POST" action="{{ url_for('kendaraan_create') }}" onsubmit="return validateKendaraanForm('add')">
+                <div class="form-group">
+                    <label>Plat Nomor</label>
+                    <input type="text" name="plat" id="add_plat" maxlength="15" required oninput="checkMaxLengthKendaraan(this, 15, 'Plat nomor')">
+                    <small style="color: #6b7280;">Maksimal 15 karakter</small>
+                </div>
+                <div class="form-group">
+                    <label>Jenis Kendaraan</label>
+                    <select name="jenis" required>
+                        <option value="motor">Motor</option>
+                        <option value="mobil">Mobil</option>
+                        <option value="lainnya">Lainnya</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Warna</label>
+                    <input type="text" name="warna" id="add_warna" maxlength="15" required oninput="checkMaxLengthKendaraan(this, 15, 'Warna')">
+                    <small style="color: #6b7280;">Maksimal 15 karakter</small>
+                </div>
+                <div class="form-group">
+                    <label>Nama Pemilik</label>
+                    <input type="text" name="pemilik" id="add_pemilik" maxlength="15" required oninput="checkMaxLengthKendaraan(this, 15, 'Nama pemilik')">
+                    <small style="color: #6b7280;">Maksimal 15 karakter</small>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">💾 Simpan</button>
+            </form>
+        </div>
+    </div>
+    
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="hideModal('editModal')">&times;</span>
+            <h2>Edit Kendaraan</h2>
+            <form method="POST" id="editForm" onsubmit="return validateKendaraanForm('edit')">
+                <div class="form-group">
+                    <label>Plat Nomor</label>
+                    <input type="text" name="plat" id="edit_plat" maxlength="15" required oninput="checkMaxLengthKendaraan(this, 15, 'Plat nomor')">
+                    <small style="color: #6b7280;">Maksimal 15 karakter</small>
+                </div>
+                <div class="form-group">
+                    <label>Jenis Kendaraan</label>
+                    <select name="jenis" id="edit_jenis" required>
+                        <option value="motor">Motor</option>
+                        <option value="mobil">Mobil</option>
+                        <option value="lainnya">Lainnya</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Warna</label>
+                    <input type="text" name="warna" id="edit_warna" maxlength="15" required oninput="checkMaxLengthKendaraan(this, 15, 'Warna')">
+                    <small style="color: #6b7280;">Maksimal 15 karakter</small>
+                </div>
+                <div class="form-group">
+                    <label>Nama Pemilik</label>
+                    <input type="text" name="pemilik" id="edit_pemilik" maxlength="15" required oninput="checkMaxLengthKendaraan(this, 15, 'Nama pemilik')">
+                    <small style="color: #6b7280;">Maksimal 15 karakter</small>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">💾 Update</button>
+            </form>
+        </div>
+    </div>
+    
+    <div id="masukModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="hideModal('masukModal')">&times;</span>
+            <h2>🚗 Kendaraan Masuk Parkir</h2>
+            
+            <div style="background: #f0f9ff; padding: 1rem; border-radius: 8px; margin-bottom: 1rem; border-left: 4px solid #0ea5e9;">
+                <strong>Kendaraan:</strong>
+                <div id="masuk_info" style="margin-top: 0.5rem; color: #0ea5e9;"></div>
+            </div>
+            
+            <form method="POST" id="formMasuk" action="">
+                <div class="form-group">
+                    <label>Pilih Area Parkir <span style="color: red;">*</span></label>
+                    <select name="id_area" required style="width: 100%;">
+                        <option value="">-- Pilih Area --</option>
+                        {% for area in areas %}
+                        <option value="{{ area.id_area }}">
+                            {{ area.nama_area }} (Tersedia: {{ area.kapasitas - area.terisi }}/{{ area.kapasitas }})
+                        </option>
+                        {% endfor %}
+                    </select>
+                    <small style="color: #6b7280;">Pilih area parkir yang tersedia</small>
+                </div>
+                
+                <button type="submit" class="btn btn-primary btn-block">✅ Konfirmasi Masuk</button>
+            </form>
+        </div>
+    </div>
+    
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/flash-alert.js') }}"></script>
+    <script>
+    let alertTimeout = null;
+    let currentAlert = null;
+    
+    function checkMaxLengthKendaraan(input, maxLength, fieldName) {
+        if (input.value.length >= maxLength) {
+            showAlertKendaraan(`${fieldName} sudah mencapai batas maksimal (${maxLength} karakter)!`);
+        }
+    }
+    
+    function validateKendaraanForm(mode) {
+        const plat = document.getElementById(mode + '_plat').value;
+        const warna = document.getElementById(mode + '_warna').value;
+        const pemilik = document.getElementById(mode + '_pemilik').value;
+        
+        if (plat.length > 15) {
+            showAlertKendaraan('Plat nomor sudah melewati batas maksimal (15 karakter)!');
+            return false;
+        }
+        
+        if (warna.length > 15) {
+            showAlertKendaraan('Warna sudah melewati batas maksimal (15 karakter)!');
+            return false;
+        }
+        
+        if (pemilik.length > 15) {
+            showAlertKendaraan('Nama pemilik sudah melewati batas maksimal (15 karakter)!');
+            return false;
+        }
+        
+        return true;
+    }
+    
+    function showAlertKendaraan(message) {
+        // Hapus alert sebelumnya jika ada
+        if (currentAlert) {
+            document.body.removeChild(currentAlert);
+            clearTimeout(alertTimeout);
+        }
+        
+        const alertDiv = document.createElement('div');
+        alertDiv.className = 'custom-alert';
+        alertDiv.innerHTML = `
+            <div class="alert-content">
+                <span class="alert-icon">⚠️</span>
+                <span class="alert-message">${message}</span>
+            </div>
+        `;
+        
+        document.body.appendChild(alertDiv);
+        currentAlert = alertDiv;
+        
+        alertTimeout = setTimeout(() => {
+            alertDiv.style.opacity = '0';
+            setTimeout(() => {
+                if (document.body.contains(alertDiv)) {
+                    document.body.removeChild(alertDiv);
+                }
+                currentAlert = null;
+            }, 300);
+        }, 15000);
+    }
+    
+    function editKendaraan(button) {
+        const id = button.getAttribute('data-id');
+        const plat = button.getAttribute('data-plat');
+        const jenis = button.getAttribute('data-jenis');
+        const warna = button.getAttribute('data-warna');
+        const pemilik = button.getAttribute('data-pemilik');
+        
+        document.getElementById('edit_plat').value = plat;
+        document.getElementById('edit_jenis').value = jenis;
+        document.getElementById('edit_warna').value = warna;
+        document.getElementById('edit_pemilik').value = pemilik;
+        document.getElementById('editForm').action = '/kendaraan/update/' + id;
+        showModal('editModal');
+    }
+    
+    function kendaraanMasuk(id, plat, jenis) {
+        // Set info kendaraan
+        document.getElementById('masuk_info').innerHTML = `
+            <strong>Plat:</strong> ${plat}<br>
+            <strong>Jenis:</strong> ${jenis}
+        `;
+        
+        // Set form action
+        document.getElementById('formMasuk').action = '/kendaraan/masuk/' + id;
+        
+        // Show modal
+        showModal('masukModal');
+    }
+    </script>
+    <style>
+    .custom-alert {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: #fee2e2;
+        border: 2px solid #ef4444;
+        border-radius: 8px;
+        padding: 1rem 1.5rem;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        z-index: 10000;
+        animation: slideIn 0.3s ease-out;
+        transition: opacity 0.3s;
+    }
+    
+    .alert-content {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+    
+    .alert-icon {
+        font-size: 1.5rem;
+    }
+    
+    .alert-message {
+        color: #991b1b;
+        font-weight: 600;
+    }
+    
+    @keyframes slideIn {
+        from {
+            transform: translateX(400px);
+            opacity: 0;
+        }
+        to {
+            transform: translateX(0);
+            opacity: 1;
+        }
+    }
+    </style>
+</body>
+</html>

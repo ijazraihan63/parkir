@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Rekap Transaksi</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">🅿️ Aplikasi Parkir</div>
+        <div class="nav-user">
+            <span>{{ session.nama }} ({{ session.role }})</span>
+            <a href="{{ url_for('logout') }}" class="btn btn-sm">Logout</a>
+        </div>
+    </nav>
+    
+    <div class="container">
+        <div class="sidebar">
+            <h3>Menu Owner</h3>
+            <ul class="menu">
+                <li><a href="{{ url_for('dashboard_owner') }}">Dashboard</a></li>
+                <li><a href="{{ url_for('rekap_transaksi') }}" class="active">Rekap Transaksi</a></li>
+            </ul>
+        </div>
+        
+        <div class="content">
+            <h1>Rekap Transaksi</h1>
+            
+            <form method="POST" class="filter-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Tanggal Awal</label>
+                        <input type="date" name="tanggal_awal" value="{{ tanggal_awal }}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Tanggal Akhir</label>
+                        <input type="date" name="tanggal_akhir" value="{{ tanggal_akhir }}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Area Parkir</label>
+                        <select name="id_area">
+                            <option value="">Semua Area</option>
+                            {% for area in areas %}
+                            <option value="{{ area.id_area }}" {% if id_area_selected and id_area_selected|string == area.id_area|string %}selected{% endif %}>
+                                {{ area.nama_area }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>&nbsp;</label>
+                        <button type="submit" class="btn btn-primary">🔍 Tampilkan</button>
+                    </div>
+                </div>
+            </form>
+            
+            <div class="summary-cards">
+                <div class="card">
+                    <h3>📊 Total Transaksi</h3>
+                    <p class="big-number">{{ rekap.jumlah }}</p>
+                    <small style="color: #6b7280;">
+                        {% if id_area_selected %}
+                            Area: {{ areas|selectattr('id_area', 'equalto', id_area_selected|int)|map(attribute='nama_area')|first }}
+                        {% else %}
+                            Semua Area
+                        {% endif %}
+                    </small>
+                </div>
+                <div class="card">
+                    <h3>💰 Total Pendapatan</h3>
+                    <p class="big-number" style="color: #0ea5e9;">Rp {{ "{:,.0f}".format(rekap.total) }}</p>
+                    <small style="color: #6b7280;">{{ tanggal_awal }} s/d {{ tanggal_akhir }}</small>
+                </div>
+            </div>
+            
+            <h2>📋 Detail Transaksi</h2>
+            <div class="table-container">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Plat</th>
+                            <th>Jenis</th>
+                            <th>Area</th>
+                            <th>Masuk</th>
+                            <th>Keluar</th>
+                            <th>Durasi</th>
+                            <th>Biaya</th>
+                            <th>Petugas</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if rekap.transaksi %}
+                            {% for t in rekap.transaksi %}
+                            <tr>
+                                <td>{{ t.id_parkir }}</td>
+                                <td><strong>{{ t.plat_nomor }}</strong></td>
+                                <td>{{ t.jenis_kendaraan }}</td>
+                                <td><span class="badge badge-warning">{{ t.nama_area }}</span></td>
+                                <td>{{ t.waktu_masuk.strftime('%d/%m/%Y %H:%M') if t.waktu_masuk else '-' }}</td>
+                                <td>{{ t.waktu_keluar.strftime('%d/%m/%Y %H:%M') if t.waktu_keluar else '-' }}</td>
+                                <td>{{ t.durasi_jam }} jam</td>
+                                <td><strong>Rp {{ "{:,.0f}".format(t.biaya_total) }}</strong></td>
+                                <td>{{ t.petugas }}</td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="9" style="text-align: center; color: #6b7280; padding: 2rem;">
+                                    Tidak ada transaksi pada periode ini
+                                </td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

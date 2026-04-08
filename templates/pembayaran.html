@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pembayaran Parkir</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .payment-container {
+            max-width: 800px;
+            margin: 2rem auto;
+        }
+        
+        .payment-method {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin: 1.5rem 0;
+        }
+        
+        .method-card {
+            padding: 1.5rem;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+        }
+        
+        .method-card:hover {
+            border-color: var(--primary);
+            transform: translateY(-2px);
+        }
+        
+        .method-card.active {
+            border-color: var(--primary);
+            background: #eef2ff;
+        }
+        
+        .method-card h3 {
+            font-size: 3rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .payment-form {
+            display: none;
+        }
+        
+        .payment-form.active {
+            display: block;
+        }
+        
+        .qr-code {
+            text-align: center;
+            padding: 2rem;
+            background: white;
+            border-radius: 12px;
+            margin: 1rem 0;
+        }
+        
+        .qr-code img {
+            max-width: 300px;
+            width: 100%;
+            height: auto;
+        }
+        
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .detail-row:last-child {
+            border-bottom: none;
+        }
+        
+        .detail-row.total {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 2px solid var(--border);
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">Aplikasi Parkir</div>
+        <div class="nav-user">
+            <span>{{ session.nama }}</span>
+            <span class="badge">{{ session.role }}</span>
+            <a href="{{ url_for('logout') }}" class="btn btn-sm btn-danger">🚪 Logout</a>
+        </div>
+    </nav>
+    
+    <div class="payment-container">
+        <div class="card">
+            <h1>💳 Pembayaran Parkir</h1>
+            
+            <div class="card mt-3">
+                <h2>Detail Transaksi</h2>
+                <div class="detail-row">
+                    <span>Plat Nomor:</span>
+                    <strong>{{ transaksi.plat_nomor }}</strong>
+                </div>
+                <div class="detail-row">
+                    <span>Jenis Kendaraan:</span>
+                    <strong>{{ transaksi.jenis_kendaraan }}</strong>
+                </div>
+                <div class="detail-row">
+                    <span>Area Parkir:</span>
+                    <strong>{{ transaksi.nama_area }}</strong>
+                </div>
+                <div class="detail-row">
+                    <span>Waktu Masuk:</span>
+                    <strong>{{ transaksi.waktu_masuk.strftime('%d/%m/%Y %H:%M') }}</strong>
+                </div>
+                <div class="detail-row">
+                    <span>Waktu Keluar:</span>
+                    <strong>{{ transaksi.waktu_keluar_hitung }}</strong>
+                </div>
+                <div class="detail-row">
+                    <span>Durasi:</span>
+                    <strong>{{ transaksi.durasi_jam_hitung }} Jam</strong>
+                </div>
+                <div class="detail-row">
+                    <span>Tarif per Jam:</span>
+                    <strong>Rp {{ "{:,.0f}".format(transaksi.tarif_per_jam) }}</strong>
+                </div>
+                <div class="detail-row total">
+                    <span>TOTAL BAYAR:</span>
+                    <strong>Rp {{ "{:,.0f}".format(transaksi.biaya_total_hitung) }}</strong>
+                </div>
+            </div>
+            
+            <h2 class="mt-3">Pilih Metode Pembayaran</h2>
+            <div class="payment-method">
+                <div class="method-card active" onclick="selectMethod('cash')">
+                    <h3>💵</h3>
+                    <h4>Cash</h4>
+                    <p>Bayar Tunai</p>
+                </div>
+                <div class="method-card" onclick="selectMethod('midtrans')">
+                    <h3>💳</h3>
+                    <h4>Midtrans</h4>
+                    <p>E-Wallet, VA, QRIS</p>
+                </div>
+            </div>
+            
+            <div id="form-cash" class="payment-form active">
+                <form method="POST" action="{{ url_for('transaksi_bayar', id=transaksi.id_parkir) }}">
+                    <input type="hidden" name="metode_bayar" value="cash">
+                    
+                    <div class="card">
+                        <h3>💵 Pembayaran Cash</h3>
+                        <div class="form-group">
+                            <label>Total yang harus dibayar:</label>
+                            <input type="text" value="Rp {{ '{:,.0f}'.format(transaksi.biaya_total_hitung) }}" readonly style="font-size: 1.5rem; font-weight: 700; color: var(--primary);">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="nominal_bayar">Nominal Uang Diterima:</label>
+                            <input type="number" id="nominal_bayar" name="nominal_bayar" 
+                                   min="{{ transaksi.biaya_total_hitung }}" 
+                                   step="1000" 
+                                   placeholder="Masukkan nominal uang" 
+                                   required
+                                   oninput="hitungKembalian()"
+                                   style="font-size: 1.25rem;">
+                        </div>
+                        
+                        <div id="kembalian-info" style="display: none;">
+                            <div class="alert alert-success">
+                                <strong>Kembalian:</strong>
+                                <div style="font-size: 1.5rem; font-weight: 700; margin-top: 0.5rem;">
+                                    Rp <span id="kembalian-value">0</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="flex gap-2 mt-3">
+                        <a href="{{ url_for('transaksi_list') }}" class="btn btn-secondary">← Batal</a>
+                        <button type="submit" class="btn btn-success btn-block">✓ Proses Pembayaran</button>
+                    </div>
+                </form>
+            </div>
+            
+            <div id="form-qris" class="payment-form">
+                <form method="POST" action="{{ url_for('transaksi_bayar', id=transaksi.id_parkir) }}" enctype="multipart/form-data">
+                    <input type="hidden" name="metode_bayar" value="qris">
+                    <input type="hidden" name="nominal_bayar" value="{{ transaksi.biaya_total_hitung }}">
+                    
+                    <div class="card">
+                        <h3>📱 Pembayaran QRIS</h3>
+                        <p class="text-center">Scan QR Code di bawah ini dengan aplikasi e-wallet Anda</p>
+                        
+                        <div class="qr-code">
+                            <img src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=PARKIR_{{ transaksi.id_parkir }}_{{ '{:.0f}'.format(transaksi.biaya_total_hitung) }}" alt="QR Code">
+                            <p style="margin-top: 1rem; color: #6b7280;">
+                                Total: <strong style="font-size: 1.5rem; color: var(--primary);">Rp {{ "{:,.0f}".format(transaksi.biaya_total_hitung) }}</strong>
+                            </p>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="bukti_bayar">Upload Bukti Pembayaran:</label>
+                            <input type="file" id="bukti_bayar" name="bukti_bayar" accept="image/*" required>
+                            <small style="color: #6b7280;">Format: JPG, PNG (Max 2MB)</small>
+                        </div>
+                    </div>
+                    
+                    <div class="flex gap-2 mt-3">
+                        <a href="{{ url_for('transaksi_list') }}" class="btn btn-secondary">← Batal</a>
+                        <button type="submit" class="btn btn-success btn-block">✓ Konfirmasi Pembayaran</button>
+                    </div>
+                </form>
+            </div>
+            
+            <div id="form-midtrans" class="payment-form">
+                <div class="card">
+                    <h3>💳 Pembayaran Midtrans</h3>
+                    <p class="text-center">Bayar menggunakan berbagai metode pembayaran digital</p>
+                    
+                    <div style="background: #f0f9ff; padding: 1.5rem; border-radius: 8px; margin: 1.5rem 0;">
+                        <h4 style="margin: 0 0 1rem 0; color: #0ea5e9;">Metode Pembayaran Tersedia:</h4>
+                        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem; font-size: 0.9rem;">
+                            <div>✅ Kartu Kredit/Debit</div>
+                            <div>✅ GoPay</div>
+                            <div>✅ ShopeePay</div>
+                            <div>✅ QRIS</div>
+                            <div>✅ Virtual Account BCA</div>
+                            <div>✅ Virtual Account BNI</div>
+                            <div>✅ Virtual Account BRI</div>
+                            <div>✅ Virtual Account Permata</div>
+                        </div>
+                    </div>
+                    
+                    <div style="text-align: center; padding: 1.5rem; background: white; border-radius: 8px; border: 2px dashed #0ea5e9;">
+                        <p style="font-size: 1.25rem; font-weight: 600; color: #0ea5e9; margin-bottom: 0.5rem;">
+                            Total Pembayaran
+                        </p>
+                        <p style="font-size: 2rem; font-weight: 700; color: #0ea5e9; margin: 0;">
+                            Rp {{ "{:,.0f}".format(transaksi.biaya_total_hitung) }}
+                        </p>
+                    </div>
+                    
+                    <form method="POST" action="{{ url_for('create_midtrans_payment', id=transaksi.id_parkir) }}" id="midtransForm">
+                        <div class="flex gap-2 mt-3">
+                            <a href="{{ url_for('transaksi_list') }}" class="btn btn-secondary">← Batal</a>
+                            <button type="submit" class="btn btn-primary btn-block" style="font-size: 1.1rem;">
+                                💳 Bayar dengan Midtrans
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const totalBayar = {{ transaksi.biaya_total_hitung }};
+        
+        function selectMethod(method) {
+            // Update active card
+            document.querySelectorAll('.method-card').forEach(card => {
+                card.classList.remove('active');
+            });
+            event.currentTarget.classList.add('active');
+            
+            // Show/hide forms
+            document.querySelectorAll('.payment-form').forEach(form => {
+                form.classList.remove('active');
+            });
+            document.getElementById('form-' + method).classList.add('active');
+        }
+        
+        function hitungKembalian() {
+            const nominalBayar = parseFloat(document.getElementById('nominal_bayar').value) || 0;
+            const kembalian = nominalBayar - totalBayar;
+            
+            if (kembalian >= 0) {
+                document.getElementById('kembalian-info').style.display = 'block';
+                document.getElementById('kembalian-value').textContent = kembalian.toLocaleString('id-ID');
+            } else {
+                document.getElementById('kembalian-info').style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>

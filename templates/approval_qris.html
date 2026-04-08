@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Approval Pembayaran QRIS</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">Aplikasi Parkir</div>
+        <div class="nav-user">
+            <span>{{ session.nama }}</span>
+            <span class="badge">{{ session.role }}</span>
+            <a href="{{ url_for('logout') }}" class="btn btn-sm btn-danger">🚪 Logout</a>
+        </div>
+    </nav>
+    
+    <div class="container">
+        <div class="sidebar">
+            <h3>Menu Petugas</h3>
+            <ul class="menu">
+                <li><a href="{{ url_for('dashboard_petugas') }}">📊 Dashboard</a></li>
+                <li><a href="{{ url_for('transaksi_list') }}">🚗 Transaksi Parkir</a></li>
+                <li><a href="{{ url_for('approval_qris') }}" class="active">✅ Approval QRIS</a></li>
+            </ul>
+        </div>
+        
+        <div class="content">
+            <div class="flex-between mb-3">
+                <div>
+                    <h1>✅ Approval Pembayaran QRIS</h1>
+                    <p style="color: #6b7280;">Setujui atau tolak pembayaran QRIS yang pending</p>
+                </div>
+                <span class="badge badge-warning" style="font-size: 1.2rem;">
+                    {{ transaksi|length }} Pending
+                </span>
+            </div>
+            
+            {% if transaksi %}
+            <div class="dashboard-grid">
+                {% for t in transaksi %}
+                <div class="card">
+                    <div class="flex-between mb-2">
+                        <h3>{{ t.plat_nomor }}</h3>
+                        <span class="badge badge-warning">Pending</span>
+                    </div>
+                    
+                    <div style="margin: 1rem 0;">
+                        <p style="margin: 0.5rem 0;"><strong>Jenis:</strong> {{ t.jenis_kendaraan }}</p>
+                        <p style="margin: 0.5rem 0;"><strong>Pemilik:</strong> {{ t.pemilik }}</p>
+                        <p style="margin: 0.5rem 0;"><strong>Area:</strong> {{ t.nama_area }}</p>
+                        <p style="margin: 0.5rem 0;"><strong>Durasi:</strong> {{ t.durasi_jam }} jam</p>
+                        <p style="margin: 0.5rem 0;"><strong>Total:</strong> <span style="color: #0ea5e9; font-size: 1.5rem; font-weight: 700;">Rp {{ "{:,.0f}".format(t.biaya_total) }}</span></p>
+                    </div>
+                    
+                    {% if t.bukti_bayar %}
+                    <div style="margin: 1rem 0;">
+                        <strong>Bukti Pembayaran:</strong>
+                        <div style="margin-top: 0.5rem; text-align: center;">
+                            <img src="{{ url_for('static', filename=t.bukti_bayar) }}" 
+                                 alt="Bukti Bayar" 
+                                 style="max-width: 100%; height: auto; border-radius: 8px; border: 2px solid #e5e7eb;"
+                                 onclick="window.open(this.src, '_blank')">
+                        </div>
+                        <small style="color: #6b7280;">Klik gambar untuk memperbesar</small>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="flex gap-2 mt-3">
+                        <a href="{{ url_for('process_approval_qris', id=t.id_parkir, status='approved') }}" 
+                           class="btn btn-success btn-block"
+                           onclick="return confirm('Setujui pembayaran ini?')">
+                            ✓ Setuju
+                        </a>
+                        <a href="{{ url_for('process_approval_qris', id=t.id_parkir, status='rejected') }}" 
+                           class="btn btn-danger btn-block"
+                           onclick="return confirm('Tolak pembayaran ini?')">
+                            ✗ Tolak
+                        </a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="card" style="text-align: center; padding: 3rem;">
+                <h2 style="color: #6b7280;">✓ Tidak Ada Pembayaran Pending</h2>
+                <p style="color: #9ca3af;">Semua pembayaran QRIS sudah diproses</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</body>
+</html>

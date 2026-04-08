@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>History Transaksi - Aplikasi Parkir</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">Aplikasi Parkir</div>
+        <div class="nav-user">
+            <span>{{ session.nama }}</span>
+            <span class="badge">{{ session.role }}</span>
+            <a href="{{ url_for('logout') }}" class="btn btn-sm btn-danger">🚪 Logout</a>
+        </div>
+    </nav>
+    
+    <div class="container">
+        <div class="sidebar">
+            <h3>Menu Admin</h3>
+            <ul class="menu">
+                <li><a href="{{ url_for('dashboard_admin') }}">📊 Dashboard</a></li>
+                <li><a href="{{ url_for('user_list') }}">👥 Kelola Petugas</a></li>
+                <li><a href="{{ url_for('tarif_list') }}">💰 Kelola Tarif</a></li>
+                <li><a href="{{ url_for('area_list') }}">🏢 Kelola Area Parkir</a></li>
+                <li><a href="{{ url_for('kendaraan_list') }}">🚗 Kelola Kendaraan</a></li>
+                <li><a href="{{ url_for('history_transaksi') }}" class="active">📜 History Transaksi</a></li>
+                <li><a href="{{ url_for('log_list') }}">📋 Log Aktivitas</a></li>
+            </ul>
+        </div>
+        
+        <div class="content">
+            <div class="flex-between mb-3">
+                <div>
+                    <h1>📜 History Transaksi</h1>
+                    <p style="color: #6b7280;">Riwayat semua transaksi parkir</p>
+                </div>
+            </div>
+            
+            <div class="summary-cards">
+                <div class="stat-card" style="border-left-color: #0ea5e9;">
+                    <h3>Hari Ini</h3>
+                    <div class="big-number">{{ stats.today.total }}</div>
+                    <p style="color: #6b7280; margin-top: 0.5rem;">
+                        Pendapatan: <strong>Rp {{ "{:,.0f}".format(stats.today.pendapatan) }}</strong>
+                    </p>
+                </div>
+                
+                <div class="stat-card" style="border-left-color: #10b981;">
+                    <h3>Bulan Ini</h3>
+                    <div class="big-number">{{ stats.month.total }}</div>
+                    <p style="color: #6b7280; margin-top: 0.5rem;">
+                        Pendapatan: <strong>Rp {{ "{:,.0f}".format(stats.month.pendapatan) }}</strong>
+                    </p>
+                </div>
+                
+                <div class="stat-card" style="border-left-color: #f59e0b;">
+                    <h3>Sedang Parkir</h3>
+                    <div class="big-number">{{ stats.active }}</div>
+                    <p style="color: #6b7280; margin-top: 0.5rem;">Kendaraan aktif</p>
+                </div>
+            </div>
+            
+            <div class="filter-form">
+                <h3>🔍 Filter Transaksi</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Cari Plat Nomor</label>
+                        <input type="text" id="searchPlat" placeholder="Cari plat nomor..." onkeyup="filterTable()">
+                    </div>
+                    <div class="form-group">
+                        <label>Filter Metode Bayar</label>
+                        <select id="filterMetode" onchange="filterTable()">
+                            <option value="">Semua</option>
+                            <option value="cash">Cash</option>
+                            <option value="qris">QRIS</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Filter Area</label>
+                        <select id="filterArea" onchange="filterTable()">
+                            <option value="">Semua Area</option>
+                            {% set areas = [] %}
+                            {% for t in transaksi %}
+                                {% if t.nama_area and t.nama_area not in areas %}
+                                    {% set _ = areas.append(t.nama_area) %}
+                                {% endif %}
+                            {% endfor %}
+                            {% for area in areas %}
+                            <option value="{{ area }}">{{ area }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="flex-between mb-2">
+                    <h2>Daftar Transaksi</h2>
+                    <span class="badge badge-primary">Total: {{ transaksi|length }} transaksi</span>
+                </div>
+                
+                <div class="table-container">
+                    <table class="table" id="historyTable">
+                        <thead>
+                            <tr>
+                                <th>No</th>
+                                <th>Plat Nomor</th>
+                                <th>Jenis</th>
+                                <th>Pemilik</th>
+                                <th>Area</th>
+                                <th>Masuk</th>
+                                <th>Keluar</th>
+                                <th>Durasi</th>
+                                <th>Biaya</th>
+                                <th>Metode</th>
+                                <th>Petugas</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for t in transaksi %}
+                            <tr>
+                                <td>{{ loop.index }}</td>
+                                <td><strong>{{ t.plat_nomor }}</strong></td>
+                                <td>{{ t.jenis_kendaraan }}</td>
+                                <td>{{ t.pemilik }}</td>
+                                <td>
+                                    <span class="badge badge-warning">{{ t.nama_area if t.nama_area else '-' }}</span>
+                                </td>
+                                <td>{{ t.waktu_masuk.strftime('%d/%m/%Y %H:%M') if t.waktu_masuk else '-' }}</td>
+                                <td>{{ t.waktu_keluar.strftime('%d/%m/%Y %H:%M') if t.waktu_keluar else '-' }}</td>
+                                <td>{{ t.durasi_jam }} jam</td>
+                                <td><strong>Rp {{ "{:,.0f}".format(t.biaya_total) }}</strong></td>
+                                <td>
+                                    {% if t.metode_bayar == 'cash' %}
+                                    <span class="badge badge-success">💵 Cash</span>
+                                    {% elif t.metode_bayar == 'qris' %}
+                                    <span class="badge badge-primary">📱 QRIS</span>
+                                    {% else %}
+                                    <span class="badge">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ t.petugas if t.petugas else '-' }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        function filterTable() {
+            const searchPlat = document.getElementById('searchPlat').value.toLowerCase();
+            const filterMetode = document.getElementById('filterMetode').value.toLowerCase();
+            const filterArea = document.getElementById('filterArea').value.toLowerCase();
+            const table = document.getElementById('historyTable');
+            const rows = table.getElementsByTagName('tbody')[0].getElementsByTagName('tr');
+            
+            for (let i = 0; i < rows.length; i++) {
+                const row = rows[i];
+                const plat = row.cells[1].textContent.toLowerCase();
+                const metode = row.cells[9].textContent.toLowerCase();
+                const area = row.cells[4].textContent.toLowerCase();
+                
+                let showRow = true;
+                
+                // Filter plat nomor
+                if (searchPlat && !plat.includes(searchPlat)) {
+                    showRow = false;
+                }
+                
+                // Filter metode bayar
+                if (filterMetode && !metode.includes(filterMetode)) {
+                    showRow = false;
+                }
+                
+                // Filter area
+                if (filterArea && !area.includes(filterArea)) {
+                    showRow = false;
+                }
+                
+                row.style.display = showRow ? '' : 'none';
+            }
+        }
+    </script>
+</body>
+</html>

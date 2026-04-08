@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Admin - Aplikasi Parkir</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body {% if session.show_welcome %}data-show-welcome="true" data-user-role="{{ session.role }}"{% endif %}>
+    <nav class="navbar">
+        <div class="nav-brand">Aplikasi Parkir</div>
+        <div class="nav-user">
+            <span>{{ session.nama }}</span>
+            <span class="badge">{{ session.role }}</span>
+            <a href="{{ url_for('logout') }}" class="btn btn-sm btn-danger">🚪 Logout</a>
+        </div>
+    </nav>
+    
+    <div class="container">
+        <div class="sidebar">
+            <h3>Menu Admin</h3>
+            <ul class="menu">
+                <li><a href="{{ url_for('dashboard_admin') }}" class="active">📊 Dashboard</a></li>
+                <li><a href="{{ url_for('user_list') }}">👥 Kelola Petugas</a></li>
+                <li><a href="{{ url_for('tarif_list') }}">💰 Kelola Tarif</a></li>
+                <li><a href="{{ url_for('area_list') }}">🏢 Kelola Area Parkir</a></li>
+                <li><a href="{{ url_for('kendaraan_list') }}">🚗 Kelola Kendaraan</a></li>
+                <li><a href="{{ url_for('history_transaksi') }}">📜 History Transaksi</a></li>
+                <li><a href="{{ url_for('log_list') }}">📋 Log Aktivitas</a></li>
+            </ul>
+        </div>
+        
+        <div class="content">
+            <div class="flex-between mb-3">
+                <div>
+                    <h1>Dashboard Admin</h1>
+                    <p style="color: #6b7280;">Selamat datang, {{ session.nama }}!</p>
+                </div>
+            </div>
+            
+            <div class="dashboard-grid">
+                <div class="stat-card" style="border-left-color: #4f46e5;">
+                    <h3>👥 Kelola Petugas</h3>
+                    <p style="color: #6b7280; margin: 0.5rem 0;">Tambah, edit, hapus petugas parkir</p>
+                    <a href="{{ url_for('user_list') }}" class="btn btn-primary mt-2">Buka →</a>
+                </div>
+                
+                <div class="stat-card" style="border-left-color: #10b981;">
+                    <h3>💰 Kelola Tarif</h3>
+                    <p style="color: #6b7280; margin: 0.5rem 0;">Atur tarif parkir per jenis kendaraan</p>
+                    <a href="{{ url_for('tarif_list') }}" class="btn btn-success mt-2">Buka →</a>
+                </div>
+                
+                <div class="stat-card" style="border-left-color: #f59e0b;">
+                    <h3>🏢 Kelola Area Parkir</h3>
+                    <p style="color: #6b7280; margin: 0.5rem 0;">Atur area dan kapasitas parkir</p>
+                    <a href="{{ url_for('area_list') }}" class="btn btn-warning mt-2">Buka →</a>
+                </div>
+                
+                <div class="stat-card" style="border-left-color: #06b6d4;">
+                    <h3>� Kelola Kendaraan</h3>
+                    <p style="color: #6b7280; margin: 0.5rem 0;">Data kendaraan yang terdaftar</p>
+                    <a href="{{ url_for('kendaraan_list') }}" class="btn btn-primary mt-2">Buka →</a>
+                </div>
+                
+                <div class="stat-card" style="border-left-color: #8b5cf6;">
+                    <h3>📋 Log Aktivitas</h3>
+                    <p style="color: #6b7280; margin: 0.5rem 0;">Riwayat aktivitas sistem</p>
+                    <a href="{{ url_for('log_list') }}" class="btn btn-secondary mt-2">Buka →</a>
+                </div>
+                
+                <div class="stat-card" style="border-left-color: #0ea5e9;">
+                    <h3>📜 History Transaksi</h3>
+                    <p style="color: #6b7280; margin: 0.5rem 0;">Riwayat semua transaksi parkir</p>
+                    <a href="{{ url_for('history_transaksi') }}" class="btn btn-primary mt-2">Buka →</a>
+                </div>
+            </div>
+            
+            <div class="card mt-3">
+                <h2>ℹ️ Informasi</h2>
+                <p>Sebagai admin, Anda memiliki akses penuh untuk mengelola seluruh sistem parkir.</p>
+                <ul style="margin-left: 1.5rem; margin-top: 1rem; color: #6b7280;">
+                    <li>Kelola petugas: Tambah, edit, hapus petugas dan atur area mereka</li>
+                    <li>Kelola tarif: Atur harga parkir untuk setiap jenis kendaraan</li>
+                    <li>Kelola area: Atur kapasitas dan nama area parkir</li>
+                    <li>Kelola kendaraan: Lihat dan kelola data kendaraan</li>
+                    <li>Log aktivitas: Monitor semua aktivitas di sistem</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    
+    <script src="{{ url_for('static', filename='js/welcome-alert.js') }}"></script>
+    {% if session.show_welcome %}
+    <script>
+        // Clear flag setelah ditampilkan
+        fetch('/clear-welcome-flag', {method: 'POST'});
+    </script>
+    {% endif %}
+    
+    <script src="{{ url_for('static', filename='js/welcome-alert.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Transaksi Parkir</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .autocomplete {
+            position: relative;
+        }
+        
+        .autocomplete-items {
+            position: absolute;
+            border: 1px solid var(--border);
+            border-top: none;
+            z-index: 99;
+            top: 100%;
+            left: 0;
+            right: 0;
+            max-height: 200px;
+            overflow-y: auto;
+            background: white;
+            border-radius: 0 0 8px 8px;
+            box-shadow: var(--shadow-lg);
+        }
+        
+        .autocomplete-items div {
+            padding: 10px;
+            cursor: pointer;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .autocomplete-items div:hover {
+            background-color: #e0f2fe;
+        }
+        
+        .autocomplete-active {
+            background-color: #bae6fd !important;
+        }
+        
+        .vehicle-info {
+            background: #f0f9ff;
+            padding: 1rem;
+            border-radius: 8px;
+            margin: 1rem 0;
+            border-left: 4px solid #0ea5e9;
+        }
+        
+        /* Limit select dropdown height */
+        #selectKendaraan {
+            max-height: 200px;
+        }
+        
+        /* Make modal scrollable */
+        .modal-content {
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        
+        /* Compact form */
+        #newVehicleForm .form-group {
+            margin-bottom: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">Aplikasi Parkir</div>
+        <div class="nav-user">
+            <span>{{ session.nama }}</span>
+            <span class="badge">{{ session.role }}</span>
+            <a href="{{ url_for('logout') }}" class="btn btn-sm btn-danger">🚪 Logout</a>
+        </div>
+    </nav>
+    
+    <div class="container">
+        <div class="sidebar">
+            <h3>Menu Petugas</h3>
+            <ul class="menu">
+                <li><a href="{{ url_for('dashboard_petugas') }}">📊 Dashboard</a></li>
+                <li><a href="{{ url_for('transaksi_list') }}" class="active">🚗 Transaksi Parkir</a></li>
+                <li><a href="{{ url_for('approval_qris') }}">✅ Approval QRIS</a></li>
+            </ul>
+        </div>
+        
+        <div class="content">
+            <div class="flex-between mb-3">
+                <div>
+                    <h1>🚗 Transaksi Parkir</h1>
+                    <p style="color: #6b7280;">Proses pembayaran kendaraan keluar</p>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2>Kendaraan Sedang Parkir</h2>
+                <div class="table-container">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>No</th>
+                                <th>Plat Nomor</th>
+                                <th>Jenis</th>
+                                <th>Warna</th>
+                                <th>Pemilik</th>
+                                <th>Area</th>
+                                <th>Waktu Masuk</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if transaksi %}
+                                {% for t in transaksi %}
+                                <tr>
+                                    <td>{{ loop.index }}</td>
+                                    <td><strong>{{ t.plat_nomor }}</strong></td>
+                                    <td>{{ t.jenis_kendaraan }}</td>
+                                    <td>{{ t.warna if t.warna else '-' }}</td>
+                                    <td>{{ t.pemilik if t.pemilik else '-' }}</td>
+                                    <td><span class="badge badge-warning">{{ t.nama_area }}</span></td>
+                                    <td>{{ t.waktu_masuk.strftime('%d/%m/%Y %H:%M') if t.waktu_masuk else '-' }}</td>
+                                    <td>
+                                        <a href="{{ url_for('transaksi_keluar', id=t.id_parkir) }}" class="btn btn-sm btn-success">
+                                            💵 Keluar & Bayar
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="8" style="text-align: center; color: #6b7280;">
+                                        Tidak ada kendaraan yang sedang parkir
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

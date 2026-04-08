@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Status Pembayaran</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">Aplikasi Parkir</div>
+        <div class="nav-user">
+            <span>{{ session.nama }}</span>
+            <span class="badge">{{ session.role }}</span>
+        </div>
+    </nav>
+    
+    <div class="payment-container">
+        <div class="card" style="text-align: center;">
+            {% if status == 'pending' %}
+            <div style="font-size: 5rem; color: #f59e0b;">⏳</div>
+            <h1 style="color: #f59e0b;">Pembayaran Pending</h1>
+            <p style="font-size: 1.1rem; color: #6b7280; margin: 1.5rem 0;">
+                {{ message }}
+            </p>
+            <div style="background: #fef3c7; padding: 1rem; border-radius: 8px; margin: 1.5rem 0;">
+                <p style="margin: 0; color: #92400e;">
+                    Silakan selesaikan pembayaran Anda melalui metode yang dipilih.
+                    Status akan diupdate otomatis setelah pembayaran berhasil.
+                </p>
+            </div>
+            {% elif status == 'failed' %}
+            <div style="font-size: 5rem; color: #ef4444;">❌</div>
+            <h1 style="color: #ef4444;">Pembayaran Gagal</h1>
+            <p style="font-size: 1.1rem; color: #6b7280; margin: 1.5rem 0;">
+                {{ message }}
+            </p>
+            <div style="background: #fee2e2; padding: 1rem; border-radius: 8px; margin: 1.5rem 0;">
+                <p style="margin: 0; color: #991b1b;">
+                    Silakan coba lagi atau gunakan metode pembayaran lain.
+                </p>
+            </div>
+            {% endif %}
+            
+            <div style="margin-top: 2rem;">
+                <a href="{{ url_for('transaksi_list') }}" class="btn btn-primary btn-block">
+                    ← Kembali ke Transaksi
+                </a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

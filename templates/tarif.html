@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Kelola Tarif</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="flash-messages">
+            {% for category, message in messages %}
+            <div class="flash-alert {{ category }}">
+                <span class="flash-icon">
+                    {% if category == 'success' %}✅{% elif category == 'error' %}❌{% elif category == 'warning' %}⚠️{% else %}ℹ️{% endif %}
+                </span>
+                <div class="flash-content">
+                    <p class="flash-message">{{ message }}</p>
+                </div>
+                <button class="flash-close" onclick="dismissAlert(this.parentElement)">&times;</button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    {% endwith %}
+    
+    <nav class="navbar">
+        <div class="nav-brand">Aplikasi Parkir</div>
+        <div class="nav-user">
+            <span>{{ session.nama }}</span>
+            <span class="badge">{{ session.role }}</span>
+            <a href="{{ url_for('logout') }}" class="btn btn-sm btn-danger">🚪 Logout</a>
+        </div>
+    </nav>
+    
+    <div class="container">
+        <div class="sidebar">
+            <h3>Menu Admin</h3>
+            <ul class="menu">
+                <li><a href="{{ url_for('dashboard_admin') }}">📊 Dashboard</a></li>
+                <li><a href="{{ url_for('user_list') }}">👥 Kelola Petugas</a></li>
+                <li><a href="{{ url_for('tarif_list') }}" class="active">💰 Kelola Tarif</a></li>
+                <li><a href="{{ url_for('area_list') }}">🏢 Kelola Area Parkir</a></li>
+                <li><a href="{{ url_for('kendaraan_list') }}">🚗 Kelola Kendaraan</a></li>
+                <li><a href="{{ url_for('history_transaksi') }}">📜 History Transaksi</a></li>
+                <li><a href="{{ url_for('log_list') }}">📋 Log Aktivitas</a></li>
+            </ul>
+        </div>
+        
+        <div class="content">
+            <div class="flex-between mb-3">
+                <div>
+                    <h1>💰 Kelola Tarif Parkir</h1>
+                    <p style="color: #6b7280;">Atur tarif per jenis kendaraan dan area parkir</p>
+                </div>
+                <button onclick="showModal('addModal')" class="btn btn-primary">+ Tambah Tarif</button>
+            </div>
+            
+            <div class="card mb-3" style="background: #dbeafe; border-left: 4px solid #0ea5e9;">
+                <h3 style="margin: 0 0 0.5rem 0;">ℹ️ Informasi Tarif</h3>
+                <p style="margin: 0; color: #1e40af;">
+                    Tarif ditentukan berdasarkan <strong>Jenis Kendaraan</strong> dan <strong>Area Parkir</strong>. 
+                    Setiap area dapat memiliki harga berbeda (Ekonomi, Reguler, VIP, dll).
+                </p>
+            </div>
+            
+            <div class="table-container">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Area Parkir</th>
+                            <th>Jenis Kendaraan</th>
+                            <th>Tarif per Jam</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for t in tarif %}
+                        <tr>
+                            <td>{{ t.id_tarif }}</td>
+                            <td>
+                                <span class="badge badge-warning">
+                                    {{ t.nama_area if t.nama_area else 'Semua Area' }}
+                                </span>
+                            </td>
+                            <td><strong>{{ t.jenis_kendaraan }}</strong></td>
+                            <td><strong style="color: #0ea5e9;">Rp {{ "{:,.0f}".format(t.tarif_per_jam) }}</strong></td>
+                            <td>
+                                <button onclick="editTarif(this)" 
+                                        data-id="{{ t.id_tarif }}" 
+                                        data-jenis="{{ t.jenis_kendaraan }}" 
+                                        data-tarif="{{ t.tarif_per_jam }}"
+                                        data-area="{{ t.id_area if t.id_area else '' }}"
+                                        class="btn btn-sm btn-primary">✏️ Edit</button>
+                                <a href="{{ url_for('tarif_delete', id=t.id_tarif) }}" 
+                                   onclick="return confirm('Yakin hapus tarif ini?')" 
+                                   class="btn btn-sm btn-danger">🗑️ Hapus</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <div id="addModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="hideModal('addModal')">&times;</span>
+            <h2>Tambah Tarif Baru</h2>
+            <form method="POST" action="{{ url_for('tarif_create') }}">
+                <div class="form-group">
+                    <label>Area Parkir <span style="color: red;">*</span></label>
+                    <select name="id_area" required>
+                        <option value="">-- Pilih Area --</option>
+                        {% for area in areas %}
+                        <option value="{{ area.id_area }}">{{ area.nama_area }} (Kapasitas: {{ area.kapasitas }})</option>
+                        {% endfor %}
+                    </select>
+                    <small style="color: #6b7280;">Pilih area parkir untuk tarif ini</small>
+                </div>
+                
+                <div class="form-group">
+                    <label>Jenis Kendaraan <span style="color: red;">*</span></label>
+                    <select name="jenis" required>
+                        <option value="">-- Pilih Jenis --</option>
+                        <option value="motor">🏍️ Motor</option>
+                        <option value="mobil">🚗 Mobil</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>Tarif per Jam (Rp) <span style="color: red;">*</span></label>
+                    <input type="number" name="tarif" placeholder="Contoh: 5000" min="1000" step="1000" required>
+                    <small style="color: #6b7280;">Masukkan tarif dalam rupiah</small>
+                </div>
+                
+                <button type="submit" class="btn btn-primary btn-block">💾 Simpan Tarif</button>
+            </form>
+        </div>
+    </div>
+    
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="hideModal('editModal')">&times;</span>
+            <h2>Edit Tarif</h2>
+            <form method="POST" id="editForm">
+                <div class="form-group">
+                    <label>Area Parkir <span style="color: red;">*</span></label>
+                    <select name="id_area" id="edit_area" required>
+                        <option value="">-- Pilih Area --</option>
+                        {% for area in areas %}
+                        <option value="{{ area.id_area }}">{{ area.nama_area }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>Jenis Kendaraan <span style="color: red;">*</span></label>
+                    <select name="jenis" id="edit_jenis" required>
+                        <option value="motor">🏍️ Motor</option>
+                        <option value="mobil">🚗 Mobil</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>Tarif per Jam (Rp) <span style="color: red;">*</span></label>
+                    <input type="number" name="tarif" id="edit_tarif" min="1000" step="1000" required>
+                </div>
+                
+                <button type="submit" class="btn btn-primary btn-block">💾 Update Tarif</button>
+            </form>
+        </div>
+    </div>
+    
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/flash-alert.js') }}"></script>
+    <script>
+    function editTarif(button) {
+        const id = button.getAttribute('data-id');
+        const jenis = button.getAttribute('data-jenis');
+        const tarif = button.getAttribute('data-tarif');
+        const area = button.getAttribute('data-area');
+        
+        document.getElementById('edit_jenis').value = jenis;
+        document.getElementById('edit_tarif').value = tarif;
+        document.getElementById('edit_area').value = area;
+        document.getElementById('editForm').action = '/tarif/update/' + id;
+        showModal('editModal');
+    }
+    </script>
+</body>
+</html>

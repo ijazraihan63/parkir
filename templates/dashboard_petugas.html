@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Petugas</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body {% if session.show_welcome %}data-show-welcome="true" data-user-role="{{ session.role }}"{% endif %}>
+    <nav class="navbar">
+        <div class="nav-brand">Aplikasi Parkir</div>
+        <div class="nav-user">
+            <span>{{ session.nama }}</span>
+            <span class="badge">{{ session.role }}</span>
+            <a href="{{ url_for('logout') }}" class="btn btn-sm btn-danger">🚪 Logout</a>
+        </div>
+    </nav>
+    
+    <div class="container">
+        <div class="sidebar">
+            <h3>Menu Petugas</h3>
+            <ul class="menu">
+                <li><a href="{{ url_for('dashboard_petugas') }}" class="active">📊 Dashboard</a></li>
+                <li><a href="{{ url_for('transaksi_list') }}">🚗 Transaksi Parkir</a></li>
+            </ul>
+        </div>
+        
+        <div class="content">
+            <h1>Dashboard Petugas</h1>
+            
+            <div class="dashboard-grid">
+                <div class="card">
+                    <h3>🚗 Transaksi Parkir</h3>
+                    <p>Kelola kendaraan masuk dan keluar</p>
+                    <a href="{{ url_for('transaksi_list') }}" class="btn btn-primary">Buka</a>
+                </div>
+                
+                <div class="card">
+                    <h3>🧾 Cetak Struk</h3>
+                    <p>Cetak struk pembayaran parkir</p>
+                    <a href="{{ url_for('transaksi_list') }}" class="btn btn-primary">Buka</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="{{ url_for('static', filename='js/welcome-alert.js') }}"></script>
+</body>
+</html>

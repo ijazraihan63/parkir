@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Kelola Petugas</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="flash-messages">
+            {% for category, message in messages %}
+            <div class="flash-alert {{ category }}">
+                <span class="flash-icon">
+                    {% if category == 'success' %}✅{% elif category == 'error' %}❌{% elif category == 'warning' %}⚠️{% else %}ℹ️{% endif %}
+                </span>
+                <div class="flash-content">
+                    <p class="flash-message">{{ message }}</p>
+                </div>
+                <button class="flash-close" onclick="dismissAlert(this.parentElement)">&times;</button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    {% endwith %}
+    
+    <nav class="navbar">
+        <div class="nav-brand">Aplikasi Parkir</div>
+        <div class="nav-user">
+            <span>{{ session.nama }}</span>
+            <span class="badge">{{ session.role }}</span>
+            <a href="{{ url_for('logout') }}" class="btn btn-sm btn-danger">🚪 Logout</a>
+        </div>
+    </nav>
+    
+    <div class="container">
+        <div class="sidebar">
+            <h3>Menu Admin</h3>
+            <ul class="menu">
+                <li><a href="{{ url_for('dashboard_admin') }}">📊 Dashboard</a></li>
+                <li><a href="{{ url_for('user_list') }}" class="active">👥 Kelola Petugas</a></li>
+                <li><a href="{{ url_for('tarif_list') }}">💰 Kelola Tarif</a></li>
+                <li><a href="{{ url_for('area_list') }}">🏢 Kelola Area Parkir</a></li>
+                <li><a href="{{ url_for('kendaraan_list') }}">🚗 Kelola Kendaraan</a></li>
+                <li><a href="{{ url_for('history_transaksi') }}">📜 History Transaksi</a></li>
+                <li><a href="{{ url_for('log_list') }}">📋 Log Aktivitas</a></li>
+            </ul>
+        </div>
+        
+        <div class="content">
+            <div class="flex-between mb-3">
+                <div>
+                    <h1>👥 Kelola Petugas</h1>
+                    <p style="color: #6b7280;">Kelola data petugas parkir dan area mereka</p>
+                </div>
+                <button onclick="showModal('addModal')" class="btn btn-primary">+ Tambah Petugas</button>
+            </div>
+            
+            <div class="table-container">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Nama Lengkap</th>
+                            <th>Username</th>
+                            <th>Role</th>
+                            <th>Area Parkir</th>
+                            <th>Status</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for user in users %}
+                        <tr>
+                            <td>{{ user.id_user }}</td>
+                            <td>{{ user.nama_lengkap }}</td>
+                            <td>{{ user.username }}</td>
+                            <td><span class="badge badge-primary">{{ user.role }}</span></td>
+                            <td>
+                                {% if user.nama_area %}
+                                <span class="badge badge-warning">{{ user.nama_area }}</span>
+                                {% else %}
+                                <span style="color: #9ca3af;">-</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if user.status_aktif %}
+                                <span class="badge badge-success">Aktif</span>
+                                {% else %}
+                                <span class="badge badge-danger">Nonaktif</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <button onclick="editUser(this)" 
+                                        data-id="{{ user.id_user }}" 
+                                        data-nama="{{ user.nama_lengkap }}" 
+                                        data-username="{{ user.username }}" 
+                                        data-role="{{ user.role }}" 
+                                        data-status="{{ user.status_aktif }}"
+                                        data-area="{{ user.id_area if user.id_area else '' }}"
+                                        class="btn btn-sm btn-primary">✏️ Edit</button>
+                                {% if user.role == 'petugas' %}
+                                <a href="{{ url_for('user_delete', id=user.id_user) }}" 
+                                   onclick="return confirm('Yakin hapus user {{ user.username }}?')" 
+                                   class="btn btn-sm btn-danger">🗑️ Hapus</a>
+                                {% else %}
+                                <button class="btn btn-sm btn-secondary" disabled title="Admin/Owner tidak dapat dihapus">🔒 Terkunci</button>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <div id="addModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="hideModal('addModal')">&times;</span>
+            <h2>Tambah Petugas Baru</h2>
+            <form method="POST" action="{{ url_for('user_create') }}" onsubmit="return validateUserForm('add')">
+                <div class="form-group">
+                    <label>Nama Lengkap</label>
+                    <input type="text" name="nama" id="add_nama" placeholder="Masukkan nama lengkap" maxlength="50" required oninput="checkMaxLength(this, 50, 'Nama lengkap')">
+                    <small style="color: #6b7280;">Maksimal 50 karakter</small>
+                </div>
+                <div class="form-group">
+                    <label>Username</label>
+                    <input type="text" name="username" id="add_username" placeholder="Masukkan username" maxlength="15" required oninput="checkMaxLength(this, 15, 'Username')">
+                    <small style="color: #6b7280;">Maksimal 15 karakter</small>
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" name="password" id="add_password" placeholder="Masukkan password" maxlength="20" required oninput="checkMaxLength(this, 20, 'Password')">
+                    <small style="color: #6b7280;">Maksimal 20 karakter</small>
+                </div>
+                <div class="form-group">
+                    <label>Role</label>
+                    <select name="role" id="add_role" required onchange="toggleAreaField('add')">
+                        <option value="">-- Pilih Role --</option>
+                        <option value="petugas">Petugas</option>
+                    </select>
+                    <small style="color: #6b7280;">Hanya bisa menambahkan Petugas. Admin/Owner dikelola secara terpisah.</small>
+                </div>
+                <div class="form-group" id="add_area_group" style="display: none;">
+                    <label>Area Parkir <span style="color: red;">*</span></label>
+                    <select name="id_area" id="add_id_area">
+                        <option value="">-- Pilih Area --</option>
+                        {% for area in areas %}
+                        <option value="{{ area.id_area }}">{{ area.nama_area }}</option>
+                        {% endfor %}
+                    </select>
+                    <small style="color: #6b7280;">Area parkir yang akan dikelola petugas ini</small>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">💾 Simpan</button>
+            </form>
+        </div>
+    </div>
+    
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="hideModal('editModal')">&times;</span>
+            <h2>Edit User</h2>
+            <form method="POST" id="editForm" onsubmit="return validateUserForm('edit')">
+                <input type="hidden" name="id" id="edit_id">
+                <div class="form-group">
+                    <label>Nama Lengkap</label>
+                    <input type="text" name="nama" id="edit_nama" maxlength="50" required oninput="checkMaxLength(this, 50, 'Nama lengkap')">
+                    <small style="color: #6b7280;">Maksimal 50 karakter</small>
+                </div>
+                <div class="form-group">
+                    <label>Username</label>
+                    <input type="text" name="username" id="edit_username" maxlength="15" required oninput="checkMaxLength(this, 15, 'Username')">
+                    <small style="color: #6b7280;">Maksimal 15 karakter</small>
+                </div>
+                <div class="form-group">
+                    <label>Password (kosongkan jika tidak diubah)</label>
+                    <input type="password" name="password" id="edit_password" placeholder="Kosongkan jika tidak diubah" maxlength="20" oninput="checkMaxLength(this, 20, 'Password')">
+                    <small style="color: #6b7280;">Maksimal 20 karakter</small>
+                </div>
+                <div class="form-group">
+                    <label>Role</label>
+                    <select name="role" id="edit_role" required onchange="toggleAreaField('edit')" disabled>
+                        <option value="admin">Admin</option>
+                        <option value="petugas">Petugas</option>
+                        <option value="owner">Owner</option>
+                    </select>
+                    <input type="hidden" name="role" id="edit_role_hidden">
+                    <small style="color: #6b7280;">Role tidak dapat diubah setelah dibuat.</small>
+                </div>
+                <div class="form-group" id="edit_area_group" style="display: none;">
+                    <label>Area Parkir <span style="color: red;">*</span></label>
+                    <select name="id_area" id="edit_id_area">
+                        <option value="">-- Pilih Area --</option>
+                        {% for area in areas %}
+                        <option value="{{ area.id_area }}">{{ area.nama_area }}</option>
+                        {% endfor %}
+                    </select>
+                    <small style="color: #6b7280;">Area parkir yang akan dikelola petugas ini</small>
+                </div>
+                <div class="form-group">
+                    <label>Status</label>
+                    <select name="status_aktif" id="edit_status">
+                        <option value="1">Aktif</option>
+                        <option value="0">Nonaktif</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">💾 Update</button>
+            </form>
+        </div>
+    </div>
+    
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/flash-alert.js') }}"></script>
+    <script>
+    let alertTimeout = null;
+    let currentAlert = null;
+    
+    function checkMaxLength(input, maxLength, fieldName) {
+        if (input.value.length >= maxLength) {
+            showAlert(`${fieldName} sudah mencapai batas maksimal (${maxLength} karakter)!`);
+        }
+    }
+    
+    function validateUserForm(mode) {
+        const nama = document.getElementById(mode + '_nama').value;
+        const username = document.getElementById(mode + '_username').value;
+        const password = document.getElementById(mode + '_password').value;
+        
+        if (nama.length > 50) {
+            showAlert('Nama lengkap sudah melewati batas maksimal (50 karakter)!');
+            return false;
+        }
+        
+        if (username.length > 15) {
+            showAlert('Username sudah melewati batas maksimal (15 karakter)!');
+            return false;
+        }
+        
+        if (password && password.length > 20) {
+            showAlert('Password sudah melewati batas maksimal (20 karakter)!');
+            return false;
+        }
+        
+        return true;
+    }
+    
+    function showAlert(message) {
+        // Hapus alert sebelumnya jika ada
+        if (currentAlert) {
+            document.body.removeChild(currentAlert);
+            clearTimeout(alertTimeout);
+        }
+        
+        // Buat alert element
+        const alertDiv = document.createElement('div');
+        alertDiv.className = 'custom-alert';
+        alertDiv.innerHTML = `
+            <div class="alert-content">
+                <span class="alert-icon">⚠️</span>
+                <span class="alert-message">${message}</span>
+            </div>
+        `;
+        
+        // Tambahkan ke body
+        document.body.appendChild(alertDiv);
+        currentAlert = alertDiv;
+        
+        // Hapus setelah 15 detik
+        alertTimeout = setTimeout(() => {
+            alertDiv.style.opacity = '0';
+            setTimeout(() => {
+                if (document.body.contains(alertDiv)) {
+                    document.body.removeChild(alertDiv);
+                }
+                currentAlert = null;
+            }, 300);
+        }, 15000);
+    }
+    
+    function editUser(button) {
+        const id = button.getAttribute('data-id');
+        const nama = button.getAttribute('data-nama');
+        const username = button.getAttribute('data-username');
+        const role = button.getAttribute('data-role');
+        const status = button.getAttribute('data-status');
+        const area = button.getAttribute('data-area');
+        
+        document.getElementById('edit_id').value = id;
+        document.getElementById('edit_nama').value = nama;
+        document.getElementById('edit_username').value = username;
+        document.getElementById('edit_role').value = role;
+        document.getElementById('edit_role_hidden').value = role;
+        document.getElementById('edit_status').value = status;
+        document.getElementById('edit_id_area').value = area || '';
+        document.getElementById('editForm').action = '/user/update/' + id;
+        
+        // Toggle area field based on role
+        toggleAreaField('edit');
+        
+        showModal('editModal');
+    }
+    
+    function toggleAreaField(mode) {
+        const roleSelect = document.getElementById(mode + '_role');
+        const areaGroup = document.getElementById(mode + '_area_group');
+        const areaSelect = document.getElementById(mode + '_id_area');
+        
+        if (roleSelect.value === 'petugas') {
+            areaGroup.style.display = 'block';
+            areaSelect.required = true;
+        } else {
+            areaGroup.style.display = 'none';
+            areaSelect.required = false;
+            areaSelect.value = '';
+        }
+    }
+    
+    // Auto-show area field on page load for add form
+    document.addEventListener('DOMContentLoaded', function() {
+        // Set default to petugas and show area field
+        const addRoleSelect = document.getElementById('add_role');
+        if (addRoleSelect) {
+            addRoleSelect.value = 'petugas';
+            toggleAreaField('add');
+        }
+    });
+    </script>
+    <style>
+    .custom-alert {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: #fee2e2;
+        border: 2px solid #ef4444;
+        border-radius: 8px;
+        padding: 1rem 1.5rem;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        z-index: 10000;
+        animation: slideIn 0.3s ease-out;
+        transition: opacity 0.3s;
+    }
+    
+    .alert-content {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+    
+    .alert-icon {
+        font-size: 1.5rem;
+    }
+    
+    .alert-message {
+        color: #991b1b;
+        font-weight: 600;
+    }
+    
+    @keyframes slideIn {
+        from {
+            transform: translateX(400px);
+            opacity: 0;
+        }
+        to {
+            transform: translateX(0);
+            opacity: 1;
+        }
+    }
+    </style>
+</body>
+</html>

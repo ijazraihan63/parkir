@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pembayaran Midtrans - Parkir #{{ transaksi.id_parkir }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://app.sandbox.midtrans.com/snap/snap.js" data-client-key="{{ client_key }}"></script>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">Aplikasi Parkir</div>
+        <div class="nav-user">
+            <span>{{ session.nama }}</span>
+            <span class="badge">{{ session.role }}</span>
+        </div>
+    </nav>
+    
+    <div class="payment-container">
+        <div class="card">
+            <h1>💳 Pembayaran Midtrans</h1>
+            
+            <div class="card mt-3" style="background: #f0f9ff; border-left: 4px solid #0ea5e9;">
+                <h3>Detail Transaksi</h3>
+                <div class="detail-row">
+                    <span>ID Parkir:</span>
+                    <strong>#{{ transaksi.id_parkir }}</strong>
+                </div>
+                <div class="detail-row">
+                    <span>Plat Nomor:</span>
+                    <strong>{{ transaksi.plat_nomor }}</strong>
+                </div>
+                <div class="detail-row">
+                    <span>Jenis Kendaraan:</span>
+                    <strong>{{ transaksi.jenis_kendaraan }}</strong>
+                </div>
+                <div class="detail-row total">
+                    <span>TOTAL BAYAR:</span>
+                    <strong>Rp {{ "{:,.0f}".format(transaksi.biaya_total_hitung) }}</strong>
+                </div>
+            </div>
+            
+            <div style="text-align: center; margin: 2rem 0;">
+                <button id="pay-button" class="btn btn-primary btn-block" style="font-size: 1.25rem; padding: 1rem;">
+                    💳 Lanjutkan Pembayaran
+                </button>
+                <p style="margin-top: 1rem; color: #6b7280; font-size: 0.9rem;">
+                    Anda akan diarahkan ke halaman pembayaran Midtrans
+                </p>
+            </div>
+            
+            <div style="text-align: center;">
+                <a href="{{ url_for('transaksi_list') }}" class="btn btn-secondary">← Kembali</a>
+            </div>
+        </div>
+    </div>
+    
+    <script type="text/javascript">
+        var payButton = document.getElementById('pay-button');
+        payButton.addEventListener('click', function () {
+            // Trigger snap popup
+            window.snap.pay('{{ snap_token }}', {
+                onSuccess: function(result){
+                    console.log('Payment success:', result);
+                    // Redirect ke halaman sukses
+                    window.location.href = '/midtrans/callback?order_id={{ order_id }}&status=success';
+                },
+                onPending: function(result){
+                    console.log('Payment pending:', result);
+                    // Redirect ke halaman pending
+                    window.location.href = '/midtrans/callback?order_id={{ order_id }}&status=pending';
+                },
+                onError: function(result){
+                    console.log('Payment error:', result);
+                    alert('Pembayaran gagal! Silakan coba lagi.');
+                },
+                onClose: function(){
+                    console.log('Payment popup closed');
+                    alert('Anda menutup popup pembayaran. Silakan coba lagi jika ingin melanjutkan.');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

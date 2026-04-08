@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Aplikasi Parkir</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="login-page">
+    <div class="login-container">
+        <div class="login-box">
+            <h1>Aplikasi Parkir</h1>
+            <h2>Silakan login untuk melanjutkan</h2>
+            
+            {% if error %}
+            <div class="alert alert-error">
+                ⚠️ {{ error }}
+            </div>
+            {% endif %}
+            
+            <form method="POST" action="{{ url_for('login') }}" onsubmit="return validateLogin()">
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" name="username" placeholder="Masukkan username" maxlength="15" required autofocus oninput="checkMaxLength(this, 15, 'Username')">
+                    <small style="color: #94a3b8;">Maksimal 15 karakter</small>
+                </div>
+                
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" placeholder="Masukkan password" maxlength="20" required oninput="checkMaxLength(this, 20, 'Password')">
+                    <small style="color: #94a3b8;">Maksimal 20 karakter</small>
+                </div>
+                
+                <button type="submit" class="btn btn-primary btn-block">
+                    🔐 Login
+                </button>
+            </form>
+        </div>
+        
+        <div style="text-align: center; margin-top: 1.5rem; color: white; font-size: 0.875rem;">
+            <p>&copy; 2026 Aplikasi Parkir. All rights reserved.</p>
+        </div>
+    </div>
+    
+    <script>
+    let alertTimeout = null;
+    let currentAlert = null;
+    
+    function checkMaxLength(input, maxLength, fieldName) {
+        if (input.value.length >= maxLength) {
+            showAlert(`${fieldName} sudah mencapai batas maksimal (${maxLength} karakter)!`);
+        }
+    }
+    
+    function validateLogin() {
+        const username = document.getElementById('username').value;
+        const password = document.getElementById('password').value;
+        
+        if (username.length > 15) {
+            showAlert('Username sudah melewati batas maksimal (15 karakter)!');
+            return false;
+        }
+        
+        if (password.length > 20) {
+            showAlert('Password sudah melewati batas maksimal (20 karakter)!');
+            return false;
+        }
+        
+        return true;
+    }
+    
+    function showAlert(message) {
+        // Hapus alert sebelumnya jika ada
+        if (currentAlert) {
+            document.body.removeChild(currentAlert);
+            clearTimeout(alertTimeout);
+        }
+        
+        const alertDiv = document.createElement('div');
+        alertDiv.className = 'custom-alert';
+        alertDiv.innerHTML = `
+            <div class="alert-content">
+                <span class="alert-icon">⚠️</span>
+                <span class="alert-message">${message}</span>
+            </div>
+        `;
+        
+        document.body.appendChild(alertDiv);
+        currentAlert = alertDiv;
+        
+        alertTimeout = setTimeout(() => {
+            alertDiv.style.opacity = '0';
+            setTimeout(() => {
+                if (document.body.contains(alertDiv)) {
+                    document.body.removeChild(alertDiv);
+                }
+                currentAlert = null;
+            }, 300);
+        }, 15000);
+    }
+    </script>
+    
+    <style>
+    .custom-alert {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: #fee2e2;
+        border: 2px solid #ef4444;
+        border-radius: 8px;
+        padding: 1rem 1.5rem;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        z-index: 10000;
+        animation: slideIn 0.3s ease-out;
+        transition: opacity 0.3s;
+    }
+    
+    .alert-content {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+    
+    .alert-icon {
+        font-size: 1.5rem;
+    }
+    
+    .alert-message {
+        color: #991b1b;
+        font-weight: 600;
+    }
+    
+    @keyframes slideIn {
+        from {
+            transform: translateX(400px);
+            opacity: 0;
+        }
+        to {
+            transform: translateX(0);
+            opacity: 1;
+        }
+    }
+    </style>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Owner</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body {% if session.show_welcome %}data-show-welcome="true" data-user-role="{{ session.role }}"{% endif %}>
+    <nav class="navbar">
+        <div class="nav-brand">Aplikasi Parkir</div>
+        <div class="nav-user">
+            <span>{{ session.nama }}</span>
+            <span class="badge">{{ session.role }}</span>
+            <a href="{{ url_for('logout') }}" class="btn btn-sm btn-danger">🚪 Logout</a>
+        </div>
+    </nav>
+    
+    <div class="container">
+        <div class="sidebar">
+            <h3>Menu Owner</h3>
+            <ul class="menu">
+                <li><a href="{{ url_for('dashboard_owner') }}" class="active">📊 Dashboard</a></li>
+                <li><a href="{{ url_for('rekap_transaksi') }}">📈 Rekap Transaksi</a></li>
+            </ul>
+        </div>
+        
+        <div class="content">
+            <h1>Dashboard Owner</h1>
+            
+            <div class="dashboard-grid">
+                <div class="card">
+                    <h3>📊 Rekap Transaksi</h3>
+                    <p>Lihat laporan transaksi dan pendapatan</p>
+                    <a href="{{ url_for('rekap_transaksi') }}" class="btn btn-primary">Buka</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="{{ url_for('static', filename='js/welcome-alert.js') }}"></script>
+</body>
+</html>

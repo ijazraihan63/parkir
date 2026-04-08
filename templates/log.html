@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Log Aktivitas</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">Aplikasi Parkir</div>
+        <div class="nav-user">
+            <span>{{ session.nama }}</span>
+            <span class="badge">{{ session.role }}</span>
+            <a href="{{ url_for('logout') }}" class="btn btn-sm btn-danger">🚪 Logout</a>
+        </div>
+    </nav>
+    
+    <div class="container">
+        <div class="sidebar">
+            <h3>Menu Admin</h3>
+            <ul class="menu">
+                <li><a href="{{ url_for('dashboard_admin') }}">📊 Dashboard</a></li>
+                <li><a href="{{ url_for('user_list') }}">👥 Kelola Petugas</a></li>
+                <li><a href="{{ url_for('tarif_list') }}">💰 Kelola Tarif</a></li>
+                <li><a href="{{ url_for('area_list') }}">🏢 Kelola Area Parkir</a></li>
+                <li><a href="{{ url_for('kendaraan_list') }}">🚗 Kelola Kendaraan</a></li>
+                <li><a href="{{ url_for('history_transaksi') }}">📜 History Transaksi</a></li>
+                <li><a href="{{ url_for('log_list') }}" class="active">📋 Log Aktivitas</a></li>
+            </ul>
+        </div>
+        
+        <div class="content">
+            <div class="flex-between mb-3">
+                <div>
+                    <h1>📋 Log Aktivitas Sistem</h1>
+                    <p style="color: #6b7280;">Riwayat aktivitas semua user di sistem</p>
+                </div>
+            </div>
+            
+            <div class="card mb-3">
+                <h2>🔍 Filter Log</h2>
+                <form method="GET" action="{{ url_for('log_list') }}" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-top: 1rem;">
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label style="font-size: 0.875rem; color: #6b7280; margin-bottom: 0.25rem;">User</label>
+                        <select name="user_id" style="width: 100%;">
+                            <option value="">-- Semua User --</option>
+                            {% for user in users %}
+                            <option value="{{ user.id_user }}" {% if filter_user_id == user.id_user|string %}selected{% endif %}>
+                                {{ user.nama_lengkap }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label style="font-size: 0.875rem; color: #6b7280; margin-bottom: 0.25rem;">Role</label>
+                        <select name="role" style="width: 100%;">
+                            <option value="">-- Semua Role --</option>
+                            <option value="admin" {% if filter_role == 'admin' %}selected{% endif %}>Admin</option>
+                            <option value="petugas" {% if filter_role == 'petugas' %}selected{% endif %}>Petugas</option>
+                            <option value="owner" {% if filter_role == 'owner' %}selected{% endif %}>Owner</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label style="font-size: 0.875rem; color: #6b7280; margin-bottom: 0.25rem;">Tanggal Awal</label>
+                        <input type="date" name="tanggal_awal" value="{{ filter_tanggal_awal }}" style="width: 100%;">
+                    </div>
+                    
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label style="font-size: 0.875rem; color: #6b7280; margin-bottom: 0.25rem;">Tanggal Akhir</label>
+                        <input type="date" name="tanggal_akhir" value="{{ filter_tanggal_akhir }}" style="width: 100%;">
+                    </div>
+                    
+                    <div style="display: flex; gap: 0.5rem; align-items: flex-end;">
+                        <button type="submit" class="btn btn-primary" style="flex: 1;">
+                            🔍 Filter
+                        </button>
+                        <a href="{{ url_for('log_list') }}" class="btn btn-secondary" style="flex: 1;">
+                            🔄 Reset
+                        </a>
+                    </div>
+                </form>
+            </div>
+            
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                    <h2>Daftar Log Aktivitas</h2>
+                    <div style="color: #6b7280; font-size: 0.875rem;">
+                        {% if logs %}
+                            Menampilkan {{ logs|length }} log
+                        {% else %}
+                            Tidak ada log
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="table-container">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th style="width: 60px;">ID</th>
+                                <th style="width: 200px;">User</th>
+                                <th style="width: 100px;">Role</th>
+                                <th>Aktivitas</th>
+                                <th style="width: 180px;">Waktu</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if logs %}
+                                {% for log in logs %}
+                                <tr>
+                                    <td>{{ log.id_log }}</td>
+                                    <td>{{ log.nama_lengkap }}</td>
+                                    <td><span class="badge badge-primary">{{ log.role }}</span></td>
+                                    <td>{{ log.aktivitas }}</td>
+                                    <td>{{ log.waktu_aktivitas.strftime('%d/%m/%Y %H:%M') if log.waktu_aktivitas else '-' }}</td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="5" style="text-align: center; color: #6b7280;">
+                                        Belum ada log aktivitas
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

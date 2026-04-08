@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Kelola Area Parkir</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="flash-messages">
+            {% for category, message in messages %}
+            <div class="flash-alert {{ category }}">
+                <span class="flash-icon">
+                    {% if category == 'success' %}✅{% elif category == 'error' %}❌{% elif category == 'warning' %}⚠️{% else %}ℹ️{% endif %}
+                </span>
+                <div class="flash-content">
+                    <p class="flash-message">{{ message }}</p>
+                </div>
+                <button class="flash-close" onclick="dismissAlert(this.parentElement)">&times;</button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    {% endwith %}
+    
+    <nav class="navbar">
+        <div class="nav-brand">Aplikasi Parkir</div>
+        <div class="nav-user">
+            <span>{{ session.nama }}</span>
+            <span class="badge">{{ session.role }}</span>
+            <a href="{{ url_for('logout') }}" class="btn btn-sm btn-danger">🚪 Logout</a>
+        </div>
+    </nav>
+    
+    <div class="container">
+        <div class="sidebar">
+            <h3>Menu Admin</h3>
+            <ul class="menu">
+                <li><a href="{{ url_for('dashboard_admin') }}">📊 Dashboard</a></li>
+                <li><a href="{{ url_for('user_list') }}">👥 Kelola Petugas</a></li>
+                <li><a href="{{ url_for('tarif_list') }}">💰 Kelola Tarif</a></li>
+                <li><a href="{{ url_for('area_list') }}" class="active">🏢 Kelola Area Parkir</a></li>
+                <li><a href="{{ url_for('kendaraan_list') }}">🚗 Kelola Kendaraan</a></li>
+                <li><a href="{{ url_for('history_transaksi') }}">📜 History Transaksi</a></li>
+                <li><a href="{{ url_for('log_list') }}">📋 Log Aktivitas</a></li>
+            </ul>
+        </div>
+        
+        <div class="content">
+            <div class="flex-between mb-3">
+                <div>
+                    <h1>🏢 Kelola Area Parkir</h1>
+                    <p style="color: #6b7280;">Kelola area parkir dan kapasitasnya</p>
+                </div>
+                <button onclick="showModal('addModal')" class="btn btn-primary">+ Tambah Area</button>
+            </div>
+            
+            <div class="card">
+                <h2>Daftar Area Parkir</h2>
+                <div class="table-container">
+                    <table class="table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Nama Area</th>
+                        <th>Kapasitas</th>
+                        <th>Terisi</th>
+                        <th>Status</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for area in areas %}
+                    <tr>
+                        <td>{{ area.id_area }}</td>
+                        <td>{{ area.nama_area }}</td>
+                        <td>{{ area.kapasitas }}</td>
+                        <td>{{ area.terisi }}</td>
+                        <td>
+                            {% if area.terisi >= area.kapasitas %}
+                            <span class="badge badge-danger">Penuh</span>
+                            {% else %}
+                            <span class="badge badge-success">Tersedia</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <button onclick="editArea(this)" 
+                                    data-id="{{ area.id_area }}" 
+                                    data-nama="{{ area.nama_area }}" 
+                                    data-kapasitas="{{ area.kapasitas }}" 
+                                    class="btn btn-sm">Edit</button>
+                            <a href="{{ url_for('area_delete', id=area.id_area) }}" onclick="return confirm('Yakin hapus?')" class="btn btn-sm btn-danger">Hapus</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="addModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="hideModal('addModal')">&times;</span>
+            <h2>Tambah Area Parkir</h2>
+            <form method="POST" action="{{ url_for('area_create') }}">
+                <div class="form-group">
+                    <label>Nama Area</label>
+                    <input type="text" name="nama" required>
+                </div>
+                <div class="form-group">
+                    <label>Kapasitas</label>
+                    <input type="number" name="kapasitas" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Simpan</button>
+            </form>
+        </div>
+    </div>
+    
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="hideModal('editModal')">&times;</span>
+            <h2>Edit Area Parkir</h2>
+            <form method="POST" id="editForm">
+                <div class="form-group">
+                    <label>Nama Area</label>
+                    <input type="text" name="nama" id="edit_nama" required>
+                </div>
+                <div class="form-group">
+                    <label>Kapasitas</label>
+                    <input type="number" name="kapasitas" id="edit_kapasitas" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Update</button>
+            </form>
+        </div>
+    </div>
+    
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/flash-alert.js') }}"></script>
+    <script>
+    function editArea(button) {
+        const id = button.getAttribute('data-id');
+        const nama = button.getAttribute('data-nama');
+        const kapasitas = button.getAttribute('data-kapasitas');
+        
+        document.getElementById('edit_nama').value = nama;
+        document.getElementById('edit_kapasitas').value = kapasitas;
+        document.getElementById('editForm').action = '/area/update/' + id;
+        showModal('editModal');
+    }
+    </script>
+</body>
+</html>
